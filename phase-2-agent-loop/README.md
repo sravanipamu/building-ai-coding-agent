@@ -4,6 +4,10 @@ In Phase 1 you built a chatbot: you ask, it answers, done. **Phase 2 turns it in
 
 All of it comes from one small idea: **a `while` loop plus one tool**.
 
+**The problem:** in Phase 1 the AI can only **talk**. Ask *"how many files are in this folder?"* and it can only guess, because it can't look.
+
+**The fix in Phase 2:** the AI can **ask** to run a tool. Our code runs it, sends back the result, and calls the AI again. This repeats until the AI has what it needs and gives the answer.
+
 - 🔁 **The agent loop**: the AI asks to run a tool, sees the result, decides what to do next
 - 🛠️ **A bash tool**: the AI can run shell commands (`ls`, `cat`, `python script.py`, ...)
 - 🛡️ **Safety guards**: dangerous commands are blocked, slow ones are stopped, long output is cut short

@@ -4,6 +4,10 @@ Ever wondered what happens inside tools like Claude Code or Cursor? **Build one 
 
 Phase 1 builds the base: a **terminal chat agent** that talks to an AI model running **on your own computer**.
 
+**The problem:** an AI model on its own is just a big file on disk. It can't take your question, it can't show you an answer, and it remembers nothing between questions.
+
+**The fix in Phase 1:** a small Python program that sends your message to the model, prints the answer live, and keeps the whole conversation in a list so the model can "remember" it.
+
 - 💬 **Chat in the terminal** with memory of the conversation
 - ⚡ **Live answers** that stream word by word
 - 🔒 **Fully local** with [Ollama](https://ollama.com): free, no API key, your data stays on your machine

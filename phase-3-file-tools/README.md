@@ -2,6 +2,10 @@
 
 In Phase 2 the agent could only run shell commands. **Phase 3 gives it proper tools for files.** The AI can now read, write, edit, find and search files directly, and every file action stays locked inside your project folder.
 
+**The problem:** with only `bash`, the AI has to edit files with `sed`, `echo` and `cat`. Small models often get the quoting and flags wrong and break files. And nothing stops it from reading or changing files outside your project.
+
+**The fix in Phase 3:** 5 file tools with simple inputs and clear error messages, and a `safe_path()` check that keeps every file tool inside the project folder.
+
 - 📖 **Read and write**: open a file with line numbers, or create one from scratch
 - ✏️ **Edit**: change one exact piece of text in a file without rewriting the whole thing
 - 🔍 **Find and search**: list files by pattern (`**/*.py`) and search inside them (like `grep`)
