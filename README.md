@@ -13,6 +13,7 @@ Each phase **fixes one problem** of the phase before it. Each phase is in its ow
 | 5 | [phase-5-skills-tool](phase-5-skills-tool/) | Special know-how in the instructions makes every call big | Skills: a short menu, full instructions loaded only when needed | 8 |
 | 6 | [phase-6-planning-tool](phase-6-planning-tool/) | Big jobs drift: steps forgotten, wrong order, "done" too early | A task list with dependencies, kept outside the chat so compression can't erase it | 9 |
 | 7 | [phase-7-subagents-tool](phase-7-subagents-tool/) | Big reading jobs fill the main chat with file contents | Subagents: a helper with its own empty memory does the job and returns only a summary | 10 |
+| 8 | [phase-8-background-tool](phase-8-background-tool/) | The main agent sits and waits while a subagent works | Background subagents: helpers run on their own threads, and their summaries arrive when ready | 12 |
 
 Start with [Phase 1](phase-1-foundation/README.md).
 
@@ -26,7 +27,7 @@ Start with [Phase 1](phase-1-foundation/README.md).
 
 Every phase is about the same split: **the LLM thinks, the Python code acts and remembers.**
 
-## The full data flow (Phase 7)
+## The full data flow (Phase 8)
 
 This is what happens inside the finished agent when you type a message. Each box is labeled with the phase that added it.
 
@@ -49,6 +50,11 @@ This is what happens inside the finished agent when you type a message. Each box
   │              └────────────────┬────────────────┘
   │                               ▼
   │              ┌─────────────────────────────────┐
+  │              │ Mailbox: background task done?  │                   [Phase 8]
+  │              │ → add its summary to the chat   │
+  │              └────────────────┬────────────────┘
+  │                               ▼
+  │              ┌─────────────────────────────────┐
   │              │ tick(): task stuck too long?    │                   [Phase 6]
   │              │ → add a reminder                │
   │              └────────────────┬────────────────┘
@@ -59,7 +65,7 @@ This is what happens inside the finished agent when you type a message. Each box
   │              │      + skills menu              │                   [Phase 5]
   │              │      + CLAUDE.md rules          │                   [Phase 4]
   │              │  • messages (the whole chat)    │                   [Phase 1]
-  │              │  • tool definitions (10)        │                   [Phase 2]
+  │              │  • tool definitions (12)        │                   [Phase 2]
   │              └────────────────┬────────────────┘
   │                               ▼
   │              answer streams to the screen word by word             [Phase 1]
@@ -77,6 +83,8 @@ This is what happens inside the finished agent when you type a message. Each box
   │              │  load_skill                     │                   [Phase 5]
   │              │  task                           │                   [Phase 6]
   │              │  subagent → same loop, new chat │                   [Phase 7]
+  │              │  background_run → own thread    │                   [Phase 8]
+  │              │  check_background               │                   [Phase 8]
   │              └────────────────┬────────────────┘
   │                               ▼
   │              add the tool results to `messages`
@@ -97,7 +105,8 @@ messages = [                                          # grows every round
     ...
 ]
 tools    = [bash, read_file, write_file, edit_file, list_files,
-            search_files, compact, load_skill, task, subagent]   # names + descriptions + inputs
+            search_files, compact, load_skill, task, subagent,
+            background_run, check_background]   # names + descriptions + inputs
 ```
 
 The LLM's reply is either **text** (the answer, and the loop stops) or **tool calls** (the loop runs them and goes around again).
@@ -126,6 +135,9 @@ Phase 6   same loop, + task list kept OUTSIDE the chat
 
 Phase 7   same loop, + subagent tool runs the SAME loop again with an empty chat
                      + only the summary comes back to the main chat
+
+Phase 8   same loop, + background_run starts a subagent on its own thread, no waiting
+                     + finished summaries are added BEFORE every LLM call
 ```
 
 The loop from Phase 2 **never changes**. Every later phase adds tools, or adds something that runs before each LLM call, or adds text to the system prompt.
@@ -141,6 +153,7 @@ The loop from Phase 2 **never changes**. Every later phase adds tools, or adds s
 | A loaded skill | `messages` list (tool result) | Phase 5 | ❌ but can be loaded again |
 | The task list | `TaskManager` (Python memory) | Phase 6 | ✅ never removed |
 | A subagent's chat | its own `messages` list | Phase 7 | ➖ thrown away when it finishes; only the summary is kept |
+| Background tasks and their summaries | `BackgroundManager` (Python memory) | Phase 8 | ✅ the task record stays; the summary added to the chat can be shrunk |
 
 ## Run any phase
 
@@ -149,7 +162,7 @@ Every phase runs the same way. You need **Python 3.10+** and **[Ollama](https://
 ```bash
 ollama pull qwen2.5:7b-instruct          # download the model (once)
 
-cd phase-7-subagents-tool                # or any phase folder
+cd phase-8-background-tool               # or any phase folder
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
