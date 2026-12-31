@@ -12,6 +12,7 @@ Each phase **fixes one problem** of the phase before it. Each phase is in its ow
 | 4 | [phase-4-smart-context-compression-tool](phase-4-smart-context-compression-tool/) | Long sessions fill the AI's memory | Memory compression + project rules from `CLAUDE.md` | 7 |
 | 5 | [phase-5-skills-tool](phase-5-skills-tool/) | Special know-how in the instructions makes every call big | Skills: a short menu, full instructions loaded only when needed | 8 |
 | 6 | [phase-6-planning-tool](phase-6-planning-tool/) | Big jobs drift: steps forgotten, wrong order, "done" too early | A task list with dependencies, kept outside the chat so compression can't erase it | 9 |
+| 7 | [phase-7-subagents-tool](phase-7-subagents-tool/) | Big reading jobs fill the main chat with file contents | Subagents: a helper with its own empty memory does the job and returns only a summary | 10 |
 
 Start with [Phase 1](phase-1-foundation/README.md).
 
@@ -25,7 +26,7 @@ Start with [Phase 1](phase-1-foundation/README.md).
 
 Every phase is about the same split: **the LLM thinks, the Python code acts and remembers.**
 
-## The full data flow (Phase 6)
+## The full data flow (Phase 7)
 
 This is what happens inside the finished agent when you type a message. Each box is labeled with the phase that added it.
 
@@ -58,7 +59,7 @@ This is what happens inside the finished agent when you type a message. Each box
   │              │      + skills menu              │                   [Phase 5]
   │              │      + CLAUDE.md rules          │                   [Phase 4]
   │              │  • messages (the whole chat)    │                   [Phase 1]
-  │              │  • tool definitions (9)         │                   [Phase 2]
+  │              │  • tool definitions (10)        │                   [Phase 2]
   │              └────────────────┬────────────────┘
   │                               ▼
   │              answer streams to the screen word by word             [Phase 1]
@@ -75,6 +76,7 @@ This is what happens inside the finished agent when you type a message. Each box
   │              │  compact                        │                   [Phase 4]
   │              │  load_skill                     │                   [Phase 5]
   │              │  task                           │                   [Phase 6]
+  │              │  subagent → same loop, new chat │                   [Phase 7]
   │              └────────────────┬────────────────┘
   │                               ▼
   │              add the tool results to `messages`
@@ -95,7 +97,7 @@ messages = [                                          # grows every round
     ...
 ]
 tools    = [bash, read_file, write_file, edit_file, list_files,
-            search_files, compact, load_skill, task]   # names + descriptions + inputs
+            search_files, compact, load_skill, task, subagent]   # names + descriptions + inputs
 ```
 
 The LLM's reply is either **text** (the answer, and the loop stops) or **tool calls** (the loop runs them and goes around again).
@@ -121,6 +123,9 @@ Phase 5   same loop, + skills menu in the system prompt
 Phase 6   same loop, + task list kept OUTSIDE the chat
                      + "plan first" rule in the system prompt
                      + stuck reminder BEFORE every LLM call
+
+Phase 7   same loop, + subagent tool runs the SAME loop again with an empty chat
+                     + only the summary comes back to the main chat
 ```
 
 The loop from Phase 2 **never changes**. Every later phase adds tools, or adds something that runs before each LLM call, or adds text to the system prompt.
@@ -135,6 +140,7 @@ The loop from Phase 2 **never changes**. Every later phase adds tools, or adds s
 | Skills menu | system prompt | Phase 5 | ✅ never removed |
 | A loaded skill | `messages` list (tool result) | Phase 5 | ❌ but can be loaded again |
 | The task list | `TaskManager` (Python memory) | Phase 6 | ✅ never removed |
+| A subagent's chat | its own `messages` list | Phase 7 | ➖ thrown away when it finishes; only the summary is kept |
 
 ## Run any phase
 
@@ -143,7 +149,7 @@ Every phase runs the same way. You need **Python 3.10+** and **[Ollama](https://
 ```bash
 ollama pull qwen2.5:7b-instruct          # download the model (once)
 
-cd phase-6-planning-tool                 # or any phase folder
+cd phase-7-subagents-tool                # or any phase folder
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
