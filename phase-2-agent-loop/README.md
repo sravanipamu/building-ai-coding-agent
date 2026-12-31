@@ -124,11 +124,11 @@ Every later phase adds new tools and features **around** this loop. The loop its
 | **Output limit** | Output over 50,000 characters keeps only the start and end | `tools/safety.py` |
 | **50-round limit** | Stops the agent after 50 AI calls so it can't loop forever | `core/loop.py` |
 
-## Project structure
+## What changed in the code
 
 ```
 agent/
-├── cli.py              Chat program (start here)
+├── cli.py              Chat program (start here). ✨ Now registers the bash tool and runs the agent loop
 ├── core/
 │   ├── config.py       Settings: model name, Ollama address
 │   ├── loop.py         ✨ NEW: the agent loop
@@ -143,6 +143,8 @@ agent/
     ├── bash.py         ✨ NEW: the bash tool
     └── safety.py       ✨ NEW: blocks dangerous commands, trims long output
 ```
+
+Everything not marked with ✨ is the same as Phase 1.
 
 Want a different model? Change `MODEL` in `agent/core/config.py`. Small models like `qwen2.5:1.5b-instruct` are faster but worse at choosing tools.
 
